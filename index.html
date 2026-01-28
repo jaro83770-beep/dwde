@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dea Notes - Green</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #e8f5e9; /* Hijau Mint Sangat Muda */
+            color: #2e3b2e;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 25px;
+            border: 1px solid #c8e6c9; /* Border Hijau Lembut */
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        header {
+            border-bottom: 2px solid #a5d6a7; /* Garis Hijau Pastel */
+            margin-bottom: 25px;
+            padding-bottom: 10px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 24px;
+            color: #43a047; /* Hijau Daun */
+            letter-spacing: 0.5px;
+        }
+
+        .input-area {
+            margin-bottom: 30px;
+            background-color: #f1f8e9; /* Latar input hijau sangat muda */
+            padding: 15px;
+            border-radius: 5px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #a5d6a7;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 14px;
+            background-color: #fff;
+            box-sizing: border-box;
+            color: #333;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #66bb6a; /* Fokus jadi hijau lebih tua */
+        }
+
+        button {
+            padding: 8px 20px;
+            background: #a5d6a7;
+            border: 1px solid #81c784;
+            color: #1b5e20;
+            cursor: pointer;
+            font-size: 14px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #81c784;
+        }
+
+        /* Tombol Hapus warna merah pastel agar beda */
+        .btn-delete {
+            background: #ffcdd2; 
+            color: #c62828;
+            border-color: #ef9a9a;
+            font-size: 12px;
+            padding: 4px 10px;
+            margin-left: 10px;
+        }
+        
+        .btn-delete:hover {
+            background: #ef9a9a;
+        }
+
+        /* List Catatan */
+        .note-list {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .note-item {
+            border-bottom: 1px solid #e8f5e9;
+            padding: 15px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .note-item:last-child {
+            border-bottom: none;
+        }
+
+        .note-content {
+            flex-grow: 1;
+            padding-right: 15px;
+        }
+
+        .note-title {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 5px;
+            color: #2e7d32;
+        }
+
+        .note-date {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .note-text {
+            font-size: 14px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            color: #444;
+        }
+
+        .empty-msg {
+            color: #888;
+            text-align: center;
+            padding: 20px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Dea Notes</h1>
+        </header>
+
+        <!-- Area Input -->
+        <div class="input-area">
+            <input type="text" id="note-title" placeholder="Judul catatan...">
+            <textarea id="note-body" rows="4" placeholder="Tulis sesuatu..."></textarea>
+            <button id="add-btn">Simpan</button>
+            <button id="clear-btn" style="background-color: #fff;">Batal</button>
+        </div>
+
+        <!-- Area Catatan -->
+        <div id="notes-container" class="note-list">
+            <!-- Catatan muncul di sini -->
+        </div>
+    </div>
+
+    <script>
+        const titleInput = document.getElementById('note-title');
+        const bodyInput = document.getElementById('note-body');
+        const addBtn = document.getElementById('add-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const notesContainer = document.getElementById('notes-container');
+
+        let notes = [];
+
+        function formatDate(dateString) {
+            const options = { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' };
+            return new Date(dateString).toLocaleDateString('id-ID', options);
+        }
+
+        function renderNotes() {
+            notesContainer.innerHTML = '';
+
+            if (notes.length === 0) {
+                notesContainer.innerHTML = '<div class="empty-msg">Belum ada catatan, Dea.</div>';
+                return;
+            }
+
+            notes.forEach((note) => {
+                const item = document.createElement('div');
+                item.classList.add('note-item');
+                
+                item.innerHTML = `
+                    <div class="note-content">
+                        <span class="note-title">${escapeHtml(note.title)}</span>
+                        <span class="note-date">${formatDate(note.date)}</span>
+                        <div class="note-text">${escapeHtml(note.body)}</div>
+                    </div>
+                    <button class="btn-delete" onclick="deleteNote(${note.id})">Hapus</button>
+                `;
+                notesContainer.appendChild(item);
+            });
+        }
+
+        function clearInput() {
+            titleInput.value = '';
+            bodyInput.value = '';
+        }
+
+        function addNote() {
+            const title = titleInput.value.trim();
+            const body = bodyInput.value.trim();
+
+            if (title === '' && body === '') {
+                alert("Judul atau isi catatan tidak boleh kosong.");
+                return;
+            }
+
+            const newNote = {
+                id: Date.now(),
+                title: title === '' ? '(Tanpa Judul)' : title,
+                body: body,
+                date: new Date().toISOString()
+            };
+
+            notes.push(newNote);
+            saveToLocalStorage();
+            renderNotes();
+            clearInput();
+        }
+
+        // Fungsi Hapus Langsung (Tanpa Konfirmasi)
+        window.deleteNote = function(id) {
+            notes = notes.filter(note => note.id !== id);
+            saveToLocalStorage();
+            renderNotes();
+        };
+
+        function escapeHtml(text) {
+            if (!text) return text;
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('deaNotesGreen', JSON.stringify(notes));
+        }
+
+        function loadFromLocalStorage() {
+            const savedNotes = localStorage.getItem('deaNotesGreen');
+            if (savedNotes) {
+                notes = JSON.parse(savedNotes);
+            }
+        }
+
+        addBtn.addEventListener('click', addNote);
+        clearBtn.addEventListener('click', clearInput);
+
+        loadFromLocalStorage();
+        renderNotes();
+
+    </script>
+</body>
+</html>
